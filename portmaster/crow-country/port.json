@@ -1,0 +1,47 @@
+{
+  "version": 4,
+  "name": "crow-country.zip",
+  "items": [
+    "Crow Country.sh",
+    "crow-country"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Crow Country",
+    "porter": [
+      "ruslan-k"
+    ],
+    "desc": "Native ARM64 PortMaster port of Crow Country (Unity 2022.3.49f1 Mono), the retro PS1-style survival horror game by SFB Games.",
+    "desc_md": null,
+    "inst": "Build locally from your legally owned GOG or Steam Windows copy of Crow Country using build.sh, then copy Crow Country.sh and crow-country/ into your ports folder.",
+    "inst_md": null,
+    "genres": [
+      "adventure",
+      "action"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": false,
+    "runtime": [],
+    "store": [
+      {
+        "name": "GOG",
+        "gameurl": "https://www.gog.com/en/game/crow_country"
+      },
+      {
+        "name": "Steam",
+        "gameurl": "https://store.steampowered.com/app/1996010/Crow_Country/"
+      }
+    ],
+    "availability": "paid",
+    "reqs": [
+      "64bit",
+      "analog_2",
+      "opengl"
+    ],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": "2.31"
+  }
+}

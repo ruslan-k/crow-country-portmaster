@@ -1,0 +1,12 @@
+work/
+out/
+prebuilt/
+vendor/
+.mono64/
+tools/CrowPatcher/bin/
+tools/CrowPatcher/obj/
+__pycache__/
+*.pyc
+*.apk
+*.obb
+*.zip
