@@ -5,6 +5,8 @@ vendor/
 .mono64/
 tools/CrowPatcher/bin/
 tools/CrowPatcher/obj/
+tools/CrowRuntime/bin/
+tools/CrowRuntime/obj/
 __pycache__/
 *.pyc
 *.apk

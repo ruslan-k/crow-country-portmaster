@@ -127,7 +127,11 @@ rm -rf "$WORK/converted"
 "$PMU_BIN" convert "$DATA_DIR" "$WORK/converted" \
   --config "$WORK/convert.json" --steps shaders,settings,audio,textures
 
-echo "==> Staging assets and applying CrowPatcher + asmpatch..."
+echo "==> Building CrowRuntime + staging assets and applying CrowPatcher + asmpatch..."
+"$DOTNET" build "$ROOT/tools/CrowRuntime/CrowRuntime.csproj" -c Release \
+  -p:ManagedDir="$DATA_DIR/Managed" -v q -nologo
+RUNTIME_DLL="$ROOT/tools/CrowRuntime/bin/Release/netstandard2.1/CrowRuntime.dll"
+
 rm -rf "$WORK/staged_data" "$WORK/asmpatch_out"
 cp -a "$DATA_DIR" "$WORK/staged_data"
 (cd "$WORK/converted" && find . -type f ! -name '.pmunity.json' -print0) | while IFS= read -r -d '' rel; do
@@ -135,6 +139,7 @@ cp -a "$DATA_DIR" "$WORK/staged_data"
   cp -f "$WORK/converted/$rel" "$WORK/staged_data/$rel"
 done
 
+cp -f "$RUNTIME_DLL" "$WORK/staged_data/Managed/CrowRuntime.dll"
 "$DOTNET" "$PATCHER_DLL" --main "$DATA_DIR/Managed/Assembly-CSharp.dll" "$WORK/staged_data/Managed/Assembly-CSharp.dll"
 "$DOTNET" "$PATCHER_DLL" --firstpass "$DATA_DIR/Managed/Assembly-CSharp-firstpass.dll" "$WORK/staged_data/Managed/Assembly-CSharp-firstpass.dll"
 

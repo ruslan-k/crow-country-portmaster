@@ -328,6 +328,44 @@ class CrowPatcher
                     Console.WriteLine($"  [Perf/Depth] {camFx.FullName}::Awake: scaled {rtScaled} RT(s) 1248x702->624x351, depth24={rtDepthFixed}, nearClip1={nearClipFixed}, _switch={switchEnabled}");
                 }
             }
+
+            // 5. Hook CrowRuntime.CrowPortOptimizer.OnCameraStart(this) into CrowCountryCamEffect::Start()
+            //    (safe runtime static batching of uncombined decorative meshes + shadow quality/distance tuning)
+            string runtimeDll = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(outPath))!, "CrowRuntime.dll");
+            if (!File.Exists(runtimeDll))
+                runtimeDll = Path.Combine(dir, "CrowRuntime.dll");
+            if (File.Exists(runtimeDll))
+            {
+                using var rtAsm = AssemblyDefinition.ReadAssembly(runtimeDll, new ReaderParameters { AssemblyResolver = resolver });
+                var optType = rtAsm.MainModule.GetType("CrowRuntime.CrowPortOptimizer");
+                var onCamStart = optType?.Methods.FirstOrDefault(m => m.Name == "OnCameraStart" && m.Parameters.Count == 1);
+                if (onCamStart != null)
+                {
+                    var onCamStartRef = mod.ImportReference(onCamStart);
+                    var startMethod = camFx.Methods.FirstOrDefault(m => m.Name == "Start" && m.Parameters.Count == 0);
+                    if (startMethod == null)
+                    {
+                        startMethod = new MethodDefinition(
+                            "Start",
+                            MethodAttributes.Private | MethodAttributes.HideBySig,
+                            mod.TypeSystem.Void);
+                        var il = startMethod.Body.GetILProcessor();
+                        il.Append(il.Create(OpCodes.Ldarg_0));
+                        il.Append(il.Create(OpCodes.Call, onCamStartRef));
+                        il.Append(il.Create(OpCodes.Ret));
+                        camFx.Methods.Add(startMethod);
+                    }
+                    else if (startMethod.HasBody)
+                    {
+                        var il = startMethod.Body.GetILProcessor();
+                        var first = startMethod.Body.Instructions[0];
+                        il.InsertBefore(first, il.Create(OpCodes.Ldarg_0));
+                        il.InsertBefore(first, il.Create(OpCodes.Call, onCamStartRef));
+                    }
+                    patched++;
+                    Console.WriteLine($"  [RuntimeOpt] Hooked {camFx.FullName}::Start -> CrowRuntime.CrowPortOptimizer::OnCameraStart");
+                }
+            }
         }
 
         asm.Write(outPath);

@@ -13,7 +13,10 @@ Runs natively on ARM64 via [wild1walker/portmaster-unity](https://github.com/wil
   - Rewrites Direct3D 11 `UNITY_REVERSED_Z` idioms (`SHADOWCASTER` linear bias clamping & near-plane pancaking, `Hidden/Internal-ScreenSpaceShadows` depth/cascade-Z reconstruction, and `SHADOWS_CUBE` point light shadow depth) to standard non-reversed GLES3 Z — eliminating black shadow-acne banding on 3D floors and walls.
   - Switches both copies of `Unlit/UIPixelate` (`globalgamemanagers.assets` and the Addressables UI bundle) from hardcoded `ZTest LEqual` to `ZTest [unity_GUIZTestMode]` so all menu panels, pause/load/settings frames, inventory highlights, and selection boxes render properly on GLES3.
 - **24-bit depth buffer & Z-fighting elimination:** [`CrowPatcher`](tools/CrowPatcher/Program.cs) upgrades `CrowCountryCamEffect`'s 3D camera render targets (`camRenderTexture1` & `camRenderTexture2`) from `depth = 0` (16-bit fallback on GLES3) to a full **24-bit depth buffer** and raises the 15 m telephoto gameplay camera's `nearClipPlane` from `0.1` to `1.0`, eliminating Z-fighting on closely spaced diorama walls and void masks.
-- **Mobile GPU optimization (58–60 FPS on RG Vita PRO):** Scales intermediate 3D/CRT render targets (`1248x702` → `624x351`, still 1.5× supersampled over the game's `416x234` PS1 output), enables SFB Games' official Switch shader fast path (`_switch = 1.0`), and renders the swapchain/UI at `1280x720` on `>720p` displays (configurable via `UA_RENDER_SIZE` in `port.env`).
+- **Mobile GPU & CPU optimization (locked 60 FPS on RG Vita PRO, including heavy multi-light rooms like Lounge):**
+  - Scales intermediate 3D/CRT render targets (`1248x702` → `624x351`, still 1.5× supersampled over the game's `416x234` PS1 output) and enables SFB Games' official Switch shader fast path (`_switch = 1.0`).
+  - [`CrowRuntime`](tools/CrowRuntime/CrowPortOptimizer.cs) tunes `QualitySettings` for mobile GLES3 (`ShadowResolution.Medium` 1024 px, `pixelLightCount = 2`, `shadowDistance` clamped to camera `farClipPlane + 2 m`) and keeps shadows on the strongest key light in rooms with multiple simultaneous shadow casters (~36% fewer `glDrawElements` calls and -30% FBO switches with visually identical lighting and shadows).
+  - Enables `UA_PRESENT_THREAD=1` and `UA_GL_REC=thread` in `port.env` to offload Mali GLES3 command submission and swapchain scaling onto dedicated threads, alongside `1280x720` swapchain/UI rendering on `>720p` displays (all configurable in `port.env`).
 - **Full native gamepad support:** Rewired patched for Unity Android input (`rewired-android`) with `"Xbox Wireless Controller"` identity and native Xbox ABXY UI prompts.
 - **Full BGM & Addressables support:** [`tools/patch_catalog.py`](tools/patch_catalog.py) zeroes stale AssetBundle CRCs in Addressables `catalog.json` (preserving exact UTF-16LE offsets) so the 67 MB BGM and UI/character bundles load with zero errors.
 - **Offline GOG & Steam bypass:** [`CrowPatcher`](tools/CrowPatcher/Program.cs) cleanly neutralizes `GOGAPI`, `GogGalaxyManager`, `SteamworksAPI`, and desktop-only `Screen.SetResolution` calls.
@@ -75,9 +78,10 @@ Saves are stored in `crow-country/data/` and `crow-country/Saves/`.
 ### Optional Tuning (`crow-country/port.env`)
 
 - `UA_RENDER_SIZE=1920x1080` — force native 1080p UI/swapchain rendering (defaults to `1280x720` on `>720p` displays for locked 60 FPS).
+- `UA_PRESENT_THREAD=0` / `UA_GL_REC=0` — disable threaded GLES3 replay / presentation if troubleshooting on a specific driver (enabled by default).
 - `UA_FPS=1` — enable live frame-time / FPS logging in `crow-country/log.txt`.
 - `UA_PAD_NAME` — controller name presented to Rewired (default: `"Xbox Wireless Controller"`).
 
 ## License
 
-Build scripts, launcher templates, `port.json`, `CrowPatcher`, `patch_catalog.py`, and shader patches are licensed under the [MIT License](LICENSE). See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for upstream open-source runtime licenses.
+Build scripts, launcher templates, `port.json`, `CrowPatcher`, `CrowRuntime`, `patch_catalog.py`, and shader patches are licensed under the [MIT License](LICENSE). See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for upstream open-source runtime licenses.
